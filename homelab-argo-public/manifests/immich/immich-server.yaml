@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-server-deployment
+  namespace: immich
+  labels:
+    app: immich-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: immich-server
+  template:
+    metadata:
+      labels:
+        app: immich-server
+    spec:
+      containers:
+      - name: immich-server
+        image: ghcr.io/immich-app/immich-server:v1.139.4
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 2283
+        envFrom:
+        - configMapRef:
+            name: immich-server-config
+        env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: immich-postgres-secret
+              key: POSTGRES_PASSWORD
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: immich-postgres-secret
+              key: JWT_SECRET
+        volumeMounts:
+        - name: upload-data
+          mountPath: /data
+        - name: localtime
+          mountPath: /etc/localtime
+          readOnly: true
+      volumes:
+      - name: upload-data
+        persistentVolumeClaim:
+          claimName: immich-server-pvc
+      - name: localtime
+        hostPath:
+          path: /etc/localtime
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: immich-server-config
+  namespace: immich
+data:
+  DB_HOSTNAME: immich-postgres-service
+  DB_USERNAME: postgres
+  DB_DATABASE_NAME: immich_db
+  REDIS_HOSTNAME: immich-redis-service

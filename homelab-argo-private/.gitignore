@@ -1,0 +1,7 @@
+argocd-server-secrets.yaml
+.env.*
+!.env.*.example
+cloudflare.yaml
+argo-cd-untar/*
+secrets.yaml
+!manifests/*/secrets.yaml

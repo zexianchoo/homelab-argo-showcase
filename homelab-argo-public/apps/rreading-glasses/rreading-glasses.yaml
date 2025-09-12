@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rreading-glasses
+  labels:
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/zexianchoo/homelab-argo-public.git
+      targetRevision: HEAD
+      path: manifests/rreading-glasses
+      ref: values
+    
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: rreading-glasses
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+

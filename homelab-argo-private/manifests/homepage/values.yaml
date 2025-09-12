@@ -1,0 +1,66 @@
+replicaCount: 1
+image:
+  registry: ghcr.io
+  repository: gethomepage/homepage
+  pullPolicy: IfNotPresent
+  tag: v1.4.6
+  sha: ""
+
+config:
+  allowedHosts: 
+    - home.swordfish-halfmoon.ts.net
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  ingressClassName: tailscale
+  hosts:
+    - paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: 
+    - hosts:
+      - home
+  #  - secretName: chart-example-tls
+
+resources:
+  limits:
+    memory: 512Mi
+  requests:
+    memory: 256Mi
+
+
+# -- Additional volumes on the output Deployment definition.
+volumes: 
+  - name: homepage-cm
+    configMap:
+      name: homepage-cm
+
+# -- Additional volumeMounts on the output Deployment definition.
+volumeMounts: 
+  - name: homepage-cm
+    mountPath: /app/config/services.yaml
+    subPath: services.yaml
+  - name: homepage-cm
+    mountPath: /app/config/widgets.yaml
+    subPath: widgets.yaml
+    readOnly: true
+  - name: homepage-cm
+    mountPath: /app/config/bookmarks.yaml
+    subPath: bookmarks.yaml
+    readOnly: true
+  - name: homepage-cm
+    mountPath: /app/config/kubernetes.yaml
+    subPath: kubernetes.yaml
+    readOnly: true
+  - name: homepage-cm
+    mountPath: /app/config/proxmox.yaml
+    subPath: proxmox.yaml
+    readOnly: true
+  - name: homepage-cm
+    mountPath: /app/config/settings.yaml
+    subPath: settings.yaml
+    readOnly: true

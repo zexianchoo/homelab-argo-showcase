@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: readarr-config-pvc
+  namespace: rreading-glasses
+spec:
+  accessModes:
+    - ReadWriteOnce 
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: readarr-books-pvc
+  namespace: rreading-glasses
+spec:
+  accessModes:
+    - ReadWriteOnce 
+  resources:
+    requests:
+      storage: 5Gi
+  volumeName: readarr-books-pv
+  storageClassName: ""
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: readarr-books-pv
+  namespace: rreading-glasses
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    type: DirectoryOrCreate 
+  persistentVolumeReclaimPolicy: Retain 
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: readarr
+  namespace: rreading-glasses
+  labels:
+    app: readarr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: readarr
+  template:
+    metadata:
+      labels:
+        app: readarr
+    spec:
+      containers:
+        - name: readarr
+          image: ghcr.io/faustvii/readarr:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: "Etc/UTC" 
+          ports:
+            - name: http
+              containerPort: 8787
+              protocol: TCP
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: books
+              mountPath: /books
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: readarr-config-pvc
+        - name: books
+          persistentVolumeClaim:
+            claimName: readarr-books-pvc
+        # - name: downloads
+        #   persistentVolumeClaim:
+        #     claimName: my-downloads-pvc # The name of the PVC for your downloads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: readarr-service
+  namespace: rreading-glasses
+spec:
+  type: ClusterIP 
+  selector:
+    app: readarr 
+  ports:
+    - name: http
+      port: 8787       
+      targetPort: 8787 

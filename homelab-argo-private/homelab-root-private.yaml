@@ -1,0 +1,48 @@
+---
+# Core services such as ESO
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: core-services-private
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/zexianchoo/homelab-argo-private.git
+      targetRevision: HEAD
+      path: core-services-manifests
+      directory:
+        recurse: true
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true  
+---
+# user apps
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: homelab-root-private-apps
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/zexianchoo/homelab-argo-private.git
+      targetRevision: HEAD
+      path: apps
+      directory:
+        recurse: true
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true  

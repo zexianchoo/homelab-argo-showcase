@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: homepage
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/zexianchoo/homelab-argo-private.git
+      targetRevision: HEAD
+      path: manifests/homepage
+      ref: values
+    - repoURL: oci://ghcr.io/m0nsterrr/helm-charts/homepage
+      chart: homepage
+      targetRevision: 4.1.4
+      helm:
+        valueFiles:
+          - $values/manifests/homepage/values.yaml
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: homepage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

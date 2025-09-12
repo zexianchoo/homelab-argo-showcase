@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: homelab-root
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/zexianchoo/homelab-argo-public.git
+      targetRevision: HEAD
+      path: core-service-manifests
+    - repoURL: https://github.com/zexianchoo/homelab-argo-public.git
+      targetRevision: HEAD
+      path: apps 
+      directory:
+        recurse: true
+
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true  

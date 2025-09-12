@@ -1,0 +1,86 @@
+# TODO: set this up when i migrate from my laptop over to my homelab
+
+# apiVersion: v1
+# kind: ConfigMap
+# metadata:
+#   name: webfinger-json
+#   namespace: tailscale
+# data:
+#   webfinger: |-
+#     {
+#       "links": [
+#         {
+#           "href": "https://auth.seanchoo.top/application/o/tailscale/",
+#           "rel": "http://openid.net/specs/connect/1.0/issuer"
+#         }
+#       ],
+#       "subject": "admin@seanchoo.top"
+#     }
+# ---
+# apiVersion: apps/v1
+# kind: Deployment
+# metadata:
+#   name: webfinger-server
+#   namespace: tailscale
+# spec:
+#   replicas: 1
+#   selector:
+#     matchLabels:
+#       app: webfinger-server
+#   template:
+#     metadata:
+#       labels:
+#         app: webfinger-server
+#     spec:
+#       containers:
+#       - name: nginx
+#         image: nginx:1.27-alpine
+#         ports:
+#         - containerPort: 80
+#         volumeMounts:
+#         - name: webfinger-file
+#           mountPath: /usr/share/nginx/html/.well-known
+#           readOnly: true
+#       volumes:
+#       - name: webfinger-file
+#         configMap:
+#           name: webfinger-json
+# ---
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: webfinger-service
+#   namespace: tailscale
+# spec:
+#   selector:
+#     app: webfinger-server
+#   ports:
+#     - port: 80
+#       targetPort: 80
+# ---
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: webfinger-ingress
+#   annotations:
+#     cert-manager.io/cluster-issuer: letsencrypt-prod-cloudflare
+#     traefik.ingress.kubernetes.io/router.entrypoints: websecure
+#     traefik.ingress.kubernetes.io/router.tls: "true"
+# spec:
+#   ingressClassName: traefik
+#   tls:
+#   - hosts:
+#     - seanchoo.top
+#     - "link.seanchoo.top" #hack to bypass cert-manager's validation
+#     secretName: webfinger-tls
+#   rules:
+#     - host: "seanchoo.top" 
+#       http:
+#         paths:
+#           - path: /.well-known/webfinger
+#             pathType: Exact 
+#             backend:
+#               service:
+#                 name: webfinger-service
+#                 port:
+#                   number: 80

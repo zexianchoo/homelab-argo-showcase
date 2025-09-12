@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rreading-glasses-deployment
+  namespace: rreading-glasses
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rreading-glasses
+  template:
+    metadata:
+      labels:
+        app: rreading-glasses
+    spec:
+      containers:
+        - name: rreading-glasses
+          image: blampe/rreading-glasses:latest
+          imagePullPolicy: Always
+          command:
+            - "/main"
+            - "serve"
+            - "--upstream=www.goodreads.com"
+            - "--verbose"
+          ports:
+            - containerPort: 8788
+          env:
+            - name: POSTGRES_HOST
+              value: "rreading-glasses-db" 
+            - name: POSTGRES_DATABASE
+              value: "rreading-glasses"
+            - name: POSTGRES_USER
+              value: "rreading-glasses"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rreading-glasses-secrets
+                  key: POSTGRES_PASSWORD
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rreading-glasses-db-deployment
+  namespace: rreading-glasses
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rreading-glasses-db
+  template:
+    metadata:
+      labels:
+        app: rreading-glasses-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: rreading-glasses
+            - name: POSTGRES_USER
+              value: rreading-glasses
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rreading-glasses-secrets
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: rreading-glasses-pvc
